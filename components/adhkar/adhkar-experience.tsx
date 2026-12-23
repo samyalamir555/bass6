@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import useSWR from 'swr'
+import useSWRInfinite from 'swr/infinite'
 import { ArrowRight, BookHeart, Minus, Plus, Search, Settings, ShieldCheck } from 'lucide-react'
 import { useSession } from '@/lib/auth-client'
 import AdhkarItemCard from '@/components/adhkar/adhkar-item-card'
@@ -11,7 +12,6 @@ import type { AdhkarCategory, AdhkarResponse } from '@/lib/adhkar/types'
 const groupOptions = [
   { value: 'daily', label: 'الأذكار اليومية' },
   { value: 'life', label: 'مواقف الحياة' },
-  { value: 'duas', label: 'الأدعية' },
   { value: 'all', label: 'كل التصنيفات' },
   { value: 'favorites', label: 'مفضلتي' },
 ] as const
@@ -22,13 +22,12 @@ async function fetchJson<T>(url: string): Promise<T> {
   return response.json() as Promise<T>
 }
 
-export default function AdhkarExperience({ isAdmin, embedded = false, initialGroup = 'daily' }: { isAdmin: boolean; embedded?: boolean; initialGroup?: 'daily' | 'duas' | 'all' }) {
+export default function AdhkarExperience({ isAdmin, embedded = false, initialGroup = 'daily' }: { isAdmin: boolean; embedded?: boolean; initialGroup?: 'daily' | 'life' | 'all' }) {
   const { data: sessionData } = useSession()
   const user = sessionData?.user
   const { data: favoriteData, mutate: refreshFavorites } = useSWR<{ items: { itemType: string; itemKey: string }[] }>(user ? '/api/favorites' : null, fetchJson)
   const [guestFavorites, setGuestFavorites] = useState<string[]>([])
   const [group, setGroup] = useState<string>(initialGroup)
-  const [type, setType] = useState<'all' | 'dhikr' | 'dua'>(embedded ? (initialGroup === 'duas' ? 'dua' : 'dhikr') : 'all')
   const [categorySlug, setCategorySlug] = useState('')
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
@@ -54,14 +53,6 @@ export default function AdhkarExperience({ isAdmin, embedded = false, initialGro
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
-    const requestedType = params.get('type')
-    if (requestedType === 'dua') {
-      setType('dua')
-      setGroup('duas')
-    } else if (requestedType === 'dhikr') {
-      setType('dhikr')
-      setGroup('daily')
-    }
     const requestedCategory = params.get('category')
     if (requestedCategory) setCategorySlug(requestedCategory)
     const requestedQuery = params.get('q')
@@ -74,21 +65,32 @@ export default function AdhkarExperience({ isAdmin, embedded = false, initialGro
 
   const requestUrl = useMemo(() => {
     const params = new URLSearchParams({ group, limit: '50' })
-    if (type !== 'all') params.set('type', type)
     if (categorySlug) params.set('category', categorySlug)
     if (group === 'favorites') params.set('favorites', favoriteIds.join(','))
     return `/api/adhkar?${params.toString()}`
-  }, [group, type, categorySlug, favoriteIds])
+  }, [group, categorySlug, favoriteIds])
 
-  const { data, error, isLoading, mutate } = useSWR<AdhkarResponse>(requestUrl, fetchJson)
+  const getPageKey = (pageIndex: number, previousPage: AdhkarResponse | null) => {
+    if (previousPage && !previousPage.hasMore) return null
+    return `${requestUrl}&page=${pageIndex + 1}`
+  }
+  const { data: pages, error, isLoading, mutate, size, setSize } = useSWRInfinite<AdhkarResponse>(getPageKey, fetchJson)
+  const data = pages?.[0]
   const categories: AdhkarCategory[] = data?.categories ?? []
   const visibleCategories = categories.filter(category => group === 'all' || group === 'favorites' || category.groupSlug === group)
-  const items = data?.items ?? []
+  const items = useMemo(() => (pages ?? []).flatMap(page => page.items), [pages])
   const visibleItems = items.slice(0, visibleCount)
-  const maxVisibleCount = Math.min(50, data?.total ?? items.length)
+  const maxVisibleCount = data?.total ?? items.length
+  const hasMorePages = pages?.length ? Boolean(pages[pages.length - 1]?.hasMore) : false
   const categoryLabels = useMemo(() => new Map(categories.map(category => [category.slug, category.label])), [categories])
 
   useEffect(() => setVisibleCount(6), [requestUrl])
+
+  const showMore = () => {
+    const nextCount = Math.min(maxVisibleCount, visibleCount + 6)
+    if (nextCount > items.length && hasMorePages) void setSize(size + 1)
+    setVisibleCount(nextCount)
+  }
 
   const notify = (message: string) => {
     setNotice(message)
@@ -98,8 +100,6 @@ export default function AdhkarExperience({ isAdmin, embedded = false, initialGro
   const changeGroup = (nextGroup: string) => {
     setGroup(nextGroup)
     setCategorySlug('')
-    if (nextGroup === 'duas') setType('dua')
-    else if (type === 'dua') setType('all')
   }
 
   const toggleFavorite = async (itemId: string) => {
@@ -140,8 +140,8 @@ export default function AdhkarExperience({ isAdmin, embedded = false, initialGro
           <div className="flex max-w-3xl flex-col gap-3">
             <Link href="/" className="inline-flex w-fit items-center gap-2 text-sm font-semibold text-muted-foreground hover:text-primary"><ArrowRight aria-hidden="true" size={17} /> العودة إلى بصيرة</Link>
             <p className="text-sm font-bold tracking-wide text-primary">مكتبة بصيرة · القرآن والسنة</p>
-            <h1 className="text-balance text-4xl font-bold leading-tight tracking-tight md:text-5xl">الأذكار والأدعية</h1>
-            <p className="max-w-2xl text-pretty leading-relaxed text-muted-foreground">تصفّح الأذكار والأدعية حسب التصنيف، وارجع إلى مصادرها. لا نعرض درجة حديث أو فضلًا إلا إذا أُضيف له توثيق.</p>
+            <h1 className="text-balance text-4xl font-bold leading-tight tracking-tight md:text-5xl">الأذكار</h1>
+            <p className="max-w-2xl text-pretty leading-relaxed text-muted-foreground">تصفّح الأذكار حسب التصنيف، واحفظ ما تحتاجه في مفضلتك. لا نعرض درجة حديث أو فضلًا إلا إذا أُضيف له توثيق.</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Link href="/" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border px-4 text-sm font-semibold hover:bg-muted"><BookHeart aria-hidden="true" size={17} /> الصفحة الرئيسية</Link>
@@ -149,7 +149,7 @@ export default function AdhkarExperience({ isAdmin, embedded = false, initialGro
           </div>
         </header>}
 
-        <section className="flex flex-col gap-4" aria-label="تصفية الأذكار والأدعية">
+        <section className="flex flex-col gap-4" aria-label="تصفية الأذكار">
           {!embedded && <div className="flex flex-wrap gap-2" role="group" aria-label="مجموعات المحتوى">
             {groupOptions.map(option => <button key={option.value} type="button" aria-pressed={group === option.value} className={`min-h-10 rounded-full border px-4 text-sm font-semibold transition ${group === option.value ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-muted-foreground hover:text-foreground'}`} onClick={() => changeGroup(option.value)}>{option.label}</button>)}
           </div>}
@@ -189,18 +189,18 @@ export default function AdhkarExperience({ isAdmin, embedded = false, initialGro
         )}
 
         {items.length > 0 && (
-          <section className="grid grid-cols-1 gap-4 md:grid-cols-2" aria-label="نتائج الأذكار والأدعية">
+          <section className="grid grid-cols-1 gap-4 md:grid-cols-2" aria-label="نتائج الأذكار">
             {visibleItems.map(item => <AdhkarItemCard key={item.id} item={item} categoryLabel={categoryLabels.get(item.categorySlug) ?? 'ذكر مأثور'} showDiacritics={showDiacritics} textSize={textSize} favorite={favoriteIds.includes(item.id)} onFavorite={() => void toggleFavorite(item.id)} onNotice={notify} />)}
           </section>
         )}
 
         {visibleCount < maxVisibleCount && <div className="flex justify-center">
-          <button type="button" onClick={() => setVisibleCount(count => Math.min(maxVisibleCount, count + 6))} className="min-h-11 rounded-full border border-primary/50 px-5 text-sm font-semibold text-primary hover:bg-muted" aria-label={`عرض المزيد من ${type === 'dua' ? 'الأدعية' : 'الأذكار'}`}>عرض المزيد</button>
+          <button type="button" onClick={showMore} className="min-h-11 rounded-full border border-primary/50 px-5 text-sm font-semibold text-primary hover:bg-muted" aria-label="عرض المزيد من الأذكار">عرض المزيد</button>
         </div>}
 
         <footer className="flex flex-wrap items-start gap-3 border-t border-border pt-5 text-sm leading-relaxed text-muted-foreground">
           <ShieldCheck aria-hidden="true" size={18} className="mt-0.5 shrink-0 text-primary" />
-          <p className="max-w-4xl">المصدر ودرجة الحديث والفضل تظهر بحسب البيانات المتاحة لكل نص. الخانات غير المتوفرة لا تعني حكمًا على الحديث؛ تُترك بلا نسبة حتى تراجعها الإدارة.</p>
+          <p className="max-w-4xl">درجة الحديث والفضل يظهران بحسب البيانات المتاحة لكل نص. الخانات غير المتوفرة لا تعني حكمًا على الحديث؛ تُترك بلا نسبة حتى تراجعها الإدارة.</p>
         </footer>
       </div>
       {notice && <div className="fixed bottom-5 left-1/2 z-40 -translate-x-1/2 rounded-full border border-border bg-card px-5 py-3 text-sm font-semibold shadow-lg" role="status">{notice}</div>}

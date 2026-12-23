@@ -207,7 +207,7 @@ html[data-theme='dark'] .hero-search > button { background: var(--surface-raised
 .icon-quran { color: var(--icon-green); }
 .icon-adhkar, .icon-seerah { color: var(--icon-olive); }
 .icon-prayer, .icon-stories, .icon-tasbeeh { color: var(--icon-gold); }
-.icon-duas, .icon-library { color: var(--icon-clay); }
+.icon-library { color: var(--icon-clay); }
 .icon-qibla, .icon-podcasts { color: var(--icon-teal); }
 .icon-contact { color: var(--icon-olive); }
 .section-symbol { color: var(--icon-gold); }

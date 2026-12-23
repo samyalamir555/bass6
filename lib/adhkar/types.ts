@@ -1,7 +1,7 @@
 export type AdhkarCategory = {
   slug: string
   label: string
-  groupSlug: 'daily' | 'life' | 'duas' | string
+  groupSlug: 'daily' | 'life' | string
   groupLabel: string
   sourceCategoryNumber: string | null
   sortOrder: number
@@ -12,7 +12,7 @@ export type AdhkarCategory = {
 export type AdhkarItem = {
   id: string
   categorySlug: string
-  itemType: 'dhikr' | 'dua'
+  itemType: 'dhikr'
   title: string
   arabicText: string
   plainText: string

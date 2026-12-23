@@ -151,12 +151,12 @@ async function main() {
     const slug = mapped?.slug ?? `hisn-${number}`
     let targetCategory = categoryMetadata.get(slug)
     if (!targetCategory) {
-      const groupSlug = mapped?.groupSlug ?? (/دعاء|الدعاء/.test(sourceCategory.ar) ? 'duas' : 'life')
+      const groupSlug = mapped?.groupSlug ?? 'life'
       targetCategory = {
         slug,
         label: mapped?.label ?? sourceCategory.ar,
         groupSlug,
-        groupLabel: mapped?.groupLabel ?? (groupSlug === 'duas' ? 'قسم الأدعية' : 'أذكار مواقف الحياة اليومية'),
+        groupLabel: mapped?.groupLabel ?? 'أذكار مواقف الحياة اليومية',
         sortOrder: mapped?.sortOrder ?? 1000 + Number(number),
         sourceNumber: mapped ? null : number,
         entries: [],
@@ -197,7 +197,7 @@ async function main() {
       const primarySource = stripHtml(item.source?.ar ?? item.source?.en ?? '') || extractSourceReference(item)
       const source = primarySource ? `حصن المسلم · ${primarySource}` : `حصن المسلم · ${category.label} · ${item.number ?? index + 1}`
       const sourceRefUrl = sourceUrl(source, item.slug, item.sourceCategoryNumber ?? category.sourceNumber)
-      const itemType = /دعاء|الدعاء/.test(category.label) || category.groupSlug === 'duas' ? 'dua' : 'dhikr'
+      const itemType = 'dhikr'
       const title = stripHtml(item.title?.ar) || `${category.label} · ${item.number ?? index + 1}`
       const repeatCount = Number.isInteger(item.repeatCount) && item.repeatCount > 0 && item.repeatCount <= 1000 ? item.repeatCount : null
       const hadithGrade = extractGrade(primarySource)

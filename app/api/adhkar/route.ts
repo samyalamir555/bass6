@@ -7,9 +7,8 @@ import { normalizeAdhkarSearch } from '@/lib/adhkar/search'
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams
   const requestedGroup = params.get('group') ?? 'all'
-  const group = ['daily', 'life', 'duas', 'favorites', 'all'].includes(requestedGroup) ? requestedGroup : 'all'
-  const requestedType = params.get('type')
-  const itemType = requestedType === 'dhikr' || requestedType === 'dua' ? requestedType : null
+  const group = ['daily', 'life', 'favorites', 'all'].includes(requestedGroup) ? requestedGroup : 'all'
+  const itemType = params.get('type') === 'dhikr' ? 'dhikr' : null
   const requestedCategory = params.get('category')?.slice(0, 100) ?? ''
   const query = normalizeAdhkarSearch((params.get('q') ?? '').slice(0, 100)).replace(/[%_\\]/g, '')
   const pageValue = Number.parseInt(params.get('page') ?? '1', 10)

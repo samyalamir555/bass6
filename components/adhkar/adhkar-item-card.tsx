@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { Bookmark, Check, Copy, ExternalLink, Share2 } from 'lucide-react'
 import type { AdhkarItem } from '@/lib/adhkar/types'
-import { stripAdhkarDiacritics } from '@/lib/adhkar/search'
+import { normalizeAdhkarSearch, stripAdhkarDiacritics } from '@/lib/adhkar/search'
 
 export default function AdhkarItemCard({
   item,
@@ -25,6 +25,9 @@ export default function AdhkarItemCard({
   const [expanded, setExpanded] = useState(false)
   const text = showDiacritics ? item.arabicText : stripAdhkarDiacritics(item.arabicText)
   const canCollapse = text.length > 260
+  const normalizedTitle = normalizeAdhkarSearch(item.title)
+  const normalizedText = normalizeAdhkarSearch(item.arabicText)
+  const showTitle = normalizedTitle !== '' && !normalizedText.startsWith(normalizedTitle)
 
   const copyText = async () => {
     try {
@@ -36,7 +39,7 @@ export default function AdhkarItemCard({
   }
 
   const shareItem = async () => {
-    const shareData = { title: item.title, text: `${item.arabicText}\n\n${item.source}`, url: window.location.href }
+    const shareData = { title: item.title, text: item.arabicText, url: window.location.href }
     try {
       if (navigator.share) await navigator.share(shareData)
       else {
@@ -60,7 +63,7 @@ export default function AdhkarItemCard({
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-2">
           <span className="w-fit rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">{categoryLabel}</span>
-          <h2 className="text-base font-bold leading-relaxed text-foreground">{item.title}</h2>
+          {showTitle && <h2 className="text-base font-bold leading-relaxed text-foreground">{item.title}</h2>}
         </div>
       </header>
 
@@ -71,13 +74,13 @@ export default function AdhkarItemCard({
         {expanded ? 'عرض أقل' : 'عرض النص كاملًا'}
       </button>}
 
-      <div className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
-        <span className="font-semibold text-foreground">المصدر:</span>
-        <span>{item.source}</span>
-        {item.hadithGrade && <span className="rounded-full bg-muted px-3 py-1">درجة الحديث: {item.hadithGrade}</span>}
-        {item.repeatCount !== null && <span className="rounded-full bg-muted px-3 py-1">التكرار الثابت: {item.repeatCount} {item.repeatCount === 1 ? 'مرة' : 'مرات'}</span>}
-        {item.sourceUrl && <a className="inline-flex items-center gap-1 font-semibold text-primary underline-offset-4 hover:underline" href={item.sourceUrl} target="_blank" rel="noopener noreferrer">المرجع <ExternalLink aria-hidden="true" size={14} /></a>}
-      </div>
+      {(item.hadithGrade || item.repeatCount !== null || item.sourceUrl) && (
+        <div className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
+          {item.hadithGrade && <span className="rounded-full bg-muted px-3 py-1">درجة الحديث: {item.hadithGrade}</span>}
+          {item.repeatCount !== null && <span className="rounded-full bg-muted px-3 py-1">التكرار الثابت: {item.repeatCount} {item.repeatCount === 1 ? 'مرة' : 'مرات'}</span>}
+          {item.sourceUrl && <a className="inline-flex items-center gap-1 font-semibold text-primary underline-offset-4 hover:underline" href={item.sourceUrl} target="_blank" rel="noopener noreferrer">المرجع <ExternalLink aria-hidden="true" size={14} /></a>}
+        </div>
+      )}
 
       {(item.explanation || item.virtue) && (
         <div className="grid gap-2 border-t border-border pt-3 sm:grid-cols-2">
