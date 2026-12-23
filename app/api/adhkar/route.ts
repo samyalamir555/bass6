@@ -1,11 +1,8 @@
-import { and, asc, count, eq, ilike, inArray, or, sql } from 'drizzle-orm'
+import { and, asc, count, eq, ilike, inArray, or } from 'drizzle-orm'
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { adhkarCategories, adhkarItems } from '@/lib/db/schema'
 import { normalizeAdhkarSearch } from '@/lib/adhkar/search'
-import { ADHKAR_SECTION_ORDER, adhkarSectionRank } from '@/lib/adhkar/order'
-
-const sectionRankExpression = sql<number>`case ${adhkarItems.categorySlug} ${sql.join(ADHKAR_SECTION_ORDER.map((slug, index) => sql`when ${slug} then ${index}`), sql` `)} else ${ADHKAR_SECTION_ORDER.length} end`
 
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams
@@ -20,10 +17,9 @@ export async function GET(request: Request) {
   const limit = Number.isInteger(limitValue) ? Math.min(50, Math.max(1, limitValue)) : 24
   const favoriteIds = (params.get('favorites') ?? '').split(',').filter(id => /^[a-f0-9-]{36}$/i.test(id)).slice(0, 100)
 
-  const categories = (await db.select().from(adhkarCategories)
+  const categories = await db.select().from(adhkarCategories)
     .where(eq(adhkarCategories.isActive, true))
-    .orderBy(asc(adhkarCategories.groupSlug), asc(adhkarCategories.sortOrder), asc(adhkarCategories.label)))
-    .sort((a, b) => adhkarSectionRank(a.slug) - adhkarSectionRank(b.slug) || a.sortOrder - b.sortOrder)
+    .orderBy(asc(adhkarCategories.groupSlug), asc(adhkarCategories.sortOrder), asc(adhkarCategories.label))
 
   const groupedCategories = group === 'all' || group === 'favorites'
     ? categories
@@ -57,7 +53,7 @@ export async function GET(request: Request) {
   const where = and(...conditions)
   const [totalResult] = await db.select({ value: count() }).from(adhkarItems).where(where)
   const rows = await db.select().from(adhkarItems).where(where)
-    .orderBy(sectionRankExpression, asc(adhkarItems.sortOrder), asc(adhkarItems.createdAt), asc(adhkarItems.id))
+    .orderBy(asc(adhkarItems.sortOrder), asc(adhkarItems.createdAt), asc(adhkarItems.id))
     .limit(limit + 1)
     .offset((page - 1) * limit)
   const hasMore = rows.length > limit
