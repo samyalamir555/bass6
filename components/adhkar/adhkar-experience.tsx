@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import useSWR from 'swr'
+import useSWRInfinite from 'swr/infinite'
 import { ArrowRight, BookHeart, Minus, Plus, Search, Settings, ShieldCheck } from 'lucide-react'
 import { useSession } from '@/lib/auth-client'
 import AdhkarItemCard from '@/components/adhkar/adhkar-item-card'
@@ -80,15 +81,27 @@ export default function AdhkarExperience({ isAdmin, embedded = false, initialGro
     return `/api/adhkar?${params.toString()}`
   }, [group, type, categorySlug, favoriteIds])
 
-  const { data, error, isLoading, mutate } = useSWR<AdhkarResponse>(requestUrl, fetchJson)
+  const getPageKey = (pageIndex: number, previousPage: AdhkarResponse | null) => {
+    if (previousPage && !previousPage.hasMore) return null
+    return `${requestUrl}&page=${pageIndex + 1}`
+  }
+  const { data: pages, error, isLoading, mutate, size, setSize } = useSWRInfinite<AdhkarResponse>(getPageKey, fetchJson)
+  const data = pages?.[0]
   const categories: AdhkarCategory[] = data?.categories ?? []
   const visibleCategories = categories.filter(category => group === 'all' || group === 'favorites' || category.groupSlug === group)
-  const items = data?.items ?? []
+  const items = useMemo(() => (pages ?? []).flatMap(page => page.items), [pages])
   const visibleItems = items.slice(0, visibleCount)
-  const maxVisibleCount = Math.min(50, data?.total ?? items.length)
+  const maxVisibleCount = data?.total ?? items.length
+  const hasMorePages = pages?.length ? Boolean(pages[pages.length - 1]?.hasMore) : false
   const categoryLabels = useMemo(() => new Map(categories.map(category => [category.slug, category.label])), [categories])
 
   useEffect(() => setVisibleCount(6), [requestUrl])
+
+  const showMore = () => {
+    const nextCount = Math.min(maxVisibleCount, visibleCount + 6)
+    if (nextCount > items.length && hasMorePages) void setSize(size + 1)
+    setVisibleCount(nextCount)
+  }
 
   const notify = (message: string) => {
     setNotice(message)
@@ -195,7 +208,7 @@ export default function AdhkarExperience({ isAdmin, embedded = false, initialGro
         )}
 
         {visibleCount < maxVisibleCount && <div className="flex justify-center">
-          <button type="button" onClick={() => setVisibleCount(count => Math.min(maxVisibleCount, count + 6))} className="min-h-11 rounded-full border border-primary/50 px-5 text-sm font-semibold text-primary hover:bg-muted" aria-label={`عرض المزيد من ${type === 'dua' ? 'الأدعية' : 'الأذكار'}`}>عرض المزيد</button>
+          <button type="button" onClick={showMore} className="min-h-11 rounded-full border border-primary/50 px-5 text-sm font-semibold text-primary hover:bg-muted" aria-label={`عرض المزيد من ${type === 'dua' ? 'الأدعية' : 'الأذكار'}`}>عرض المزيد</button>
         </div>}
 
         <footer className="flex flex-wrap items-start gap-3 border-t border-border pt-5 text-sm leading-relaxed text-muted-foreground">
