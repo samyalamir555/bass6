@@ -13,7 +13,7 @@ import AdhkarExperience from '@/components/adhkar/adhkar-experience'
 import { tasbeehPhrases } from '@/lib/tasbeeh'
 import {
   ArrowLeft, ArrowUp, BookOpen, Bookmark, Check, CloudSun, Compass, Copy,
-  CircleDot, CirclePlus, Globe2, HandHeart, Heart, Landmark, Library, LogIn, MapPin,
+  CircleDot, CirclePlus, Globe2, Heart, Landmark, Library, LogIn, MapPin,
   Menu, MessageCircle, Mic2, Moon, Play, Search, Send, Sparkles, Sun, Sunrise,
   Star, Sunset, UserRound, X,
   type LucideIcon,
@@ -44,13 +44,13 @@ const normalizeSearch = (value: string) => value.normalize('NFKD').replace(/[\u0
 const surahLabel = (name: string) => /^سورة(?:\s|$)/u.test(normalizeSearch(name)) ? name : `سورة ${name}`
 
 const categoryIcons: Record<string, LucideIcon> = {
-  quran: BookOpen, adhkar: Moon, prayer: Landmark, duas: HandHeart, tasbeeh: CircleDot,
+  quran: BookOpen, adhkar: Moon, prayer: Landmark, tasbeeh: CircleDot,
   stories: Star, qibla: Compass, library: Library, podcasts: Mic2, contact: MessageCircle,
 }
 const sectionIcons: Record<string, LucideIcon> = {
   categories: Compass, quran: BookOpen, adhkar: Moon, prayer: Landmark, qibla: Compass,
   tasbeeh: CircleDot, stories: Star, library: Library, scholars: BookOpen,
-  duas: HandHeart, podcasts: Mic2, favorites: Heart, contact: MessageCircle,
+  podcasts: Mic2, favorites: Heart, contact: MessageCircle,
 }
 const prayerIcons: Record<string, LucideIcon> = {
   Fajr: Sunrise, Sunrise: Sunrise, Dhuhr: Sun, Asr: CloudSun, Maghrib: Sunset, Isha: Moon,
@@ -59,7 +59,6 @@ const categories = [
   { icon: 'quran', title: 'القرآن الكريم', subtitle: 'اقرأ واستمع مع التفسير', href: '#quran' },
   { icon: 'adhkar', title: 'الأذكار', subtitle: 'أذكار الصباح والمساء', href: '#adhkar' },
   { icon: 'prayer', title: 'مواقيت الصلاة', subtitle: 'مواقيت دقيقة حسب مدينتك', href: '#prayer' },
-  { icon: 'duas', title: 'الأدعية', subtitle: 'أدعية مأثورة من القرآن والسنة', href: '#duas' },
   { icon: 'tasbeeh', title: 'السبحة الإلكترونية', subtitle: 'عداد تسبيح بواجهة هادئة', href: '#tasbeeh' },
   { icon: 'stories', title: 'قصص الأنبياء', subtitle: 'كما وردت في القرآن الكريم', href: '#stories' },
   { icon: 'qibla', title: 'اتجاه القبلة', subtitle: 'حدد اتجاه القبلة بدقة', href: '#qibla' },
@@ -115,7 +114,6 @@ export default function IslamicHome({ initialTheme, initialLanguage, initialCoun
   const { data: favoritesData, mutate: mutateFavorites } = useSWR<{ items: { itemType: string; itemKey: string }[] }>(user ? '/api/favorites' : null, fetcher)
   const saved = favoritesData?.items.map(item => item.itemKey) ?? []
   const { data: adhkarPreview } = useSWR<AdhkarResponse>('/api/adhkar?group=daily&limit=3', fetcher)
-  const { data: duaPreview } = useSWR<AdhkarResponse>('/api/adhkar?group=duas&type=dua&limit=3', fetcher)
   const [city, setCity] = useState('Tripoli')
   const { data: live, error: liveError } = useSWR<IslamicData>(`/api/islamic-data?city=${city}`, fetcher, { refreshInterval: 30 * 60 * 1000 })
   const [currentMinute, setCurrentMinute] = useState<number | null>(null)
@@ -150,14 +148,11 @@ export default function IslamicHome({ initialTheme, initialLanguage, initialCoun
     const dhikrResults = (adhkarPreview?.items ?? [])
       .filter(item => normalizeSearch(`${item.title} ${item.arabicText} ${item.source}`).includes(normalizedSearch))
       .map(item => ({ label: item.title, detail: item.source, href: `#adhkar` }))
-    const duaResults = (duaPreview?.items ?? [])
-      .filter(item => normalizeSearch(`${item.title} ${item.arabicText} ${item.source}`).includes(normalizedSearch))
-      .map(item => ({ label: item.title, detail: item.source, href: `#duas` }))
     const surahResults = (live?.surahs ?? [])
       .filter(item => normalizeSearch(`${item.name} ${item.englishName}`).includes(normalizedSearch))
       .map(item => ({ label: surahLabel(item.name), detail: `${item.numberOfAyahs} آية`, href: '#quran' }))
-    return [...categoryResults, ...bookResults, ...dhikrResults, ...duaResults, ...surahResults].slice(0, 6)
-  }, [normalizedSearch, search, live?.surahs, adhkarPreview?.items, duaPreview?.items])
+    return [...categoryResults, ...bookResults, ...dhikrResults, ...surahResults].slice(0, 6)
+  }, [normalizedSearch, search, live?.surahs, adhkarPreview?.items])
   const nextPrayer = useMemo(() => {
     if (!live?.timings) return null
     if (currentMinute === null) return { key: 'Fajr', name: 'الفجر', time: live.timings.Fajr ?? '—:—', countdown: '—:—' }
@@ -191,7 +186,7 @@ export default function IslamicHome({ initialTheme, initialLanguage, initialCoun
       router.push('/sign-in?next=%2F%23saved')
       return
     }
-    const itemType = books.some(book => book.title === item) ? 'book' : 'dua'
+    const itemType = 'book'
     const method = saved.includes(item) ? 'DELETE' : 'POST'
     try {
       const response = await fetch('/api/favorites', {
@@ -345,11 +340,6 @@ export default function IslamicHome({ initialTheme, initialLanguage, initialCoun
         <AdhkarExperience isAdmin={isAdmin} embedded initialGroup="all" />
       </section>
 
-      <section className="section duas-section" id="duas" aria-labelledby="home-duas-title">
-        <SectionTitle icon="duas" title="الأدعية المأثورة" subtitle="أدعية القرآن والسنة مع مصادرها وتوثيقها" id="home-duas-title" />
-        <AdhkarExperience isAdmin={isAdmin} embedded initialGroup="duas" />
-      </section>
-
       <section className="section tasbeeh-section" id="tasbeeh">
         <SectionTitle icon="tasbeeh" title="السبحة الإلكترونية" subtitle="عدادٌ بسيط لذكرك اليومي" />
         <div className="dhikr-chips">{tasbeehPhrases.map(text => <button key={text} className={activeDhikr === text ? 'chip chip-active' : 'chip'} onClick={() => { setActiveDhikr(text); setCount(0) }}>{text}</button>)}</div>
@@ -381,7 +371,7 @@ export default function IslamicHome({ initialTheme, initialLanguage, initialCoun
 
       <section className="section podcasts-section" id="podcasts"><SectionTitle icon="podcasts" title="البودكاست الإسلامي" subtitle="حلقات صوتية متنوعة" /><div className="podcast-grid">{podcasts.map(podcast => <article className="podcast-card" key={podcast.title}><span className="podcast-icon"><Mic2 size={28} /></span><div className="podcast-copy"><h3>{podcast.title}</h3><strong>{podcast.presenter}</strong><p>{podcast.description}</p><span className="podcast-meta">{podcast.tag} · {podcast.duration}</span></div><button className="play-button" aria-label={`تشغيل ${podcast.title}`} onClick={() => notify('لا يتوفر ملف صوتي لهذه الحلقة حاليًا')}><Play size={19} /></button></article>)}</div></section>
 
-      <section className="section saved-section" id="saved"><SectionTitle icon="favorites" title="المفضلة" subtitle="محتواك المحفوظ والمتزامن مع حسابك" />{saved.length ? <div className="saved-items">{saved.map(item => <span className="saved-pill" key={item}><Heart size={14} fill="currentColor" />{item}<button aria-label={`إزالة ${item}`} onClick={() => toggleSaved(item)}><X size={14} /></button></span>)}</div> : <div className="saved-card"><span className="saved-lock"><Bookmark size={27} /></span><h3>احفظ ما تحب من المحتوى</h3><p>استخدم رمز الحفظ بجوار الكتاب أو الدعاء لإضافته إلى قائمتك.</p><a className="button button-outline" href={user ? '#library' : '/sign-in?next=%2F%23saved'}>{user ? <><Library size={17} /> تصفح المكتبة</> : <><LogIn size={17} /> سجّل الدخول لحفظ المفضلة</>}</a></div>}</section>
+      <section className="section saved-section" id="saved"><SectionTitle icon="favorites" title="المفضلة" subtitle="محتواك المحفوظ والمتزامن مع حسابك" />{saved.length ? <div className="saved-items">{saved.map(item => <span className="saved-pill" key={item}><Heart size={14} fill="currentColor" />{item}<button aria-label={`إزالة ${item}`} onClick={() => toggleSaved(item)}><X size={14} /></button></span>)}</div> : <div className="saved-card"><span className="saved-lock"><Bookmark size={27} /></span><h3>احفظ ما تحب من المحتوى</h3><p>استخدم رمز الحفظ بجوار الكتاب أو الذكر لإضافته إلى قائمتك.</p><a className="button button-outline" href={user ? '#library' : '/sign-in?next=%2F%23saved'}>{user ? <><Library size={17} /> تصفح المكتبة</> : <><LogIn size={17} /> سجّل الدخول لحفظ المفضلة</>}</a></div>}</section>
 
       <section className="section contact-section" id="contact"><SectionTitle icon="contact" title="تواصل معنا" subtitle="اكتب رسالتك أو اقتراحك" /><div className="contact-wrap"><div className="contact-intro"><MessageCircle size={28} /><h3>يسعدنا سماع رأيك</h3><p>يُحفظ اقتراحك في قاعدة البيانات، ويمكنك بعد ذلك مشاركته عبر واتساب.</p><span>نراجع ملاحظاتكم لتحسين المحتوى والتجربة.</span></div><form className="contact-form" onSubmit={submitSuggestion}><label>نوع الرسالة<select value={category} onChange={event => setCategory(event.target.value)}>{categoriesList.map(value => <option key={value}>{value}</option>)}</select></label><label>رسالتك<textarea value={message} onChange={event => { setMessage(event.target.value); setWhatsappShareUrl('') }} required minLength={5} maxLength={2000} placeholder="اكتب اقتراحك أو ملاحظتك هنا..." /></label><div className="form-bottom"><span>{message.length} / 2000 حرف</span><button className="button button-gold" type="submit" disabled={sending || message.trim().length < 5}>{sending ? 'جارٍ الحفظ...' : 'إرسال عبر واتساب'} <Send size={16} /></button></div><span className="form-note">بإرسال الرسالة، تُحفظ في قاعدة بيانات بصيرة وتُفتح مشاركة واتساب.</span>{whatsappShareUrl && <a className="whatsapp-share-link" href={whatsappShareUrl} target="_blank" rel="noopener noreferrer">فتح مشاركة واتساب</a>}</form></div></section>
 

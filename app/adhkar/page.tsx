@@ -5,8 +5,8 @@ import AdhkarExperience from '@/components/adhkar/adhkar-experience'
 export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
-  title: 'الأذكار والأدعية المأثورة | بصيرة',
-  description: 'تصفّح الأذكار والأدعية بمصادرها، وابحث فيها واحفظ ما تحتاجه في مفضلتك.',
+  title: 'الأذكار المأثورة | بصيرة',
+  description: 'تصفّح الأذكار بمصادرها، وابحث فيها واحفظ ما تحتاجه في مفضلتك.',
   alternates: { canonical: '/adhkar' },
 }
 

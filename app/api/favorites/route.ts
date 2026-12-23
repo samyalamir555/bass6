@@ -30,7 +30,7 @@ export async function POST(request: Request) {
   const body: unknown = await request.json().catch(() => null)
   if (!body || typeof body !== 'object') return NextResponse.json({ error: 'الطلب غير صحيح.' }, { status: 400 })
   const { itemType, itemKey } = body as Record<string, unknown>
-  if (!['book', 'dua', 'surah', 'tajweed-completed', 'tajweed-saved', 'adhkar'].includes(String(itemType)) || typeof itemKey !== 'string' || itemKey.trim().length < 1 || itemKey.length > 150) {
+  if (!['book', 'surah', 'tajweed-completed', 'tajweed-saved', 'adhkar'].includes(String(itemType)) || typeof itemKey !== 'string' || itemKey.trim().length < 1 || itemKey.length > 150) {
     return NextResponse.json({ error: 'المحتوى المطلوب غير صحيح.' }, { status: 400 })
   }
 
@@ -52,7 +52,7 @@ export async function DELETE(request: Request) {
   const body: unknown = await request.json().catch(() => null)
   if (!body || typeof body !== 'object') return NextResponse.json({ error: 'الطلب غير صحيح.' }, { status: 400 })
   const { itemType, itemKey } = body as Record<string, unknown>
-  if (!['book', 'dua', 'surah', 'tajweed-completed', 'tajweed-saved', 'adhkar'].includes(String(itemType)) || typeof itemKey !== 'string' || itemKey.length > 150) {
+  if (!['book', 'surah', 'tajweed-completed', 'tajweed-saved', 'adhkar'].includes(String(itemType)) || typeof itemKey !== 'string' || itemKey.length > 150) {
     return NextResponse.json({ error: 'المحتوى المطلوب غير صحيح.' }, { status: 400 })
   }
 

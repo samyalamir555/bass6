@@ -124,7 +124,7 @@ export default function AdhkarAdminPanel({ adminEmail }: { adminEmail: string })
         <header className="flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-end sm:justify-between">
           <div className="flex flex-col gap-2">
             <p className="text-xs font-bold tracking-[0.16em] text-primary">بصيرة · إدارة المحتوى الموثق</p>
-            <h1 className="text-3xl font-bold tracking-tight md:text-4xl">مكتبة الأذكار والأدعية</h1>
+            <h1 className="text-3xl font-bold tracking-tight md:text-4xl">مكتبة الأذكار</h1>
             <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">أضف النصوص مع مراجعها، راجع الدرجة والفضل قبل تدوينهما، ثم انشر. لا تُعرض المسودات للعامة.</p>
             <p className="text-xs text-muted-foreground">المسؤول: {adminEmail}</p>
           </div>
@@ -149,11 +149,11 @@ export default function AdhkarAdminPanel({ adminEmail }: { adminEmail: string })
                   <Field>
                     <FieldLabel htmlFor="adhkar-type">نوع المحتوى</FieldLabel>
                     <select id="adhkar-type" value={form.itemType} onChange={event => setForm(current => ({ ...current, itemType: event.target.value as AdminForm['itemType'] }))} className="min-h-10 rounded-lg border border-input bg-background px-3 text-sm text-foreground">
-                      <option value="dhikr">ذكر</option><option value="dua">دعاء</option>
+                      <option value="dhikr">ذكر</option>
                     </select>
                   </Field>
                   <Field className="md:col-span-2">
-                    <FieldLabel htmlFor="adhkar-title">اسم الذكر أو الدعاء</FieldLabel>
+                    <FieldLabel htmlFor="adhkar-title">اسم الذكر</FieldLabel>
                     <Input id="adhkar-title" required maxLength={160} value={form.title} onChange={event => setForm(current => ({ ...current, title: event.target.value }))} />
                   </Field>
                   <Field className="md:col-span-2">

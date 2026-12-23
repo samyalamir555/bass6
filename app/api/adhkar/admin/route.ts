@@ -11,7 +11,7 @@ const contentStatuses = ['draft', 'reviewed', 'published'] as const
 type AdhkarInput = {
   id: string | null
   categorySlug: string
-  itemType: 'dhikr' | 'dua'
+  itemType: 'dhikr'
   title: string
   arabicText: string
   repeatCount: number | null
@@ -49,7 +49,7 @@ function parseInput(value: unknown): AdhkarInput | null {
   if (!isRecord(value)) return null
   const id = typeof value.id === 'string' && value.id.length <= 80 ? value.id : null
   const categorySlug = typeof value.categorySlug === 'string' ? value.categorySlug : ''
-  const itemType = value.itemType === 'dhikr' || value.itemType === 'dua' ? value.itemType : null
+  const itemType = value.itemType === 'dhikr' ? 'dhikr' as const : null
   const title = boundedText(value.title, 160)
   const arabicText = boundedText(value.arabicText, 20000)
   const source = boundedText(value.source, 240)

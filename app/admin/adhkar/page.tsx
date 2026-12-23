@@ -5,8 +5,8 @@ import AdhkarAdminPanel from '@/components/adhkar/adhkar-admin-panel'
 import { getQuranAdminContext } from '@/lib/quran/admin'
 
 export const metadata: Metadata = {
-  title: 'إدارة الأذكار والأدعية | بصيرة',
-  description: 'لوحة مراجعة وإدارة نصوص الأذكار والأدعية ومصادرها.',
+  title: 'إدارة الأذكار | بصيرة',
+  description: 'لوحة مراجعة وإدارة نصوص الأذكار ومصادرها.',
   robots: { index: false, follow: false },
 }
 

@@ -7,8 +7,7 @@ const dryRun = process.argv.includes('--dry-run')
 const catalog = JSON.parse(readFileSync(new URL('../lib/adhkar/categories.json', import.meta.url), 'utf8'))
 const lists = JSON.parse(readFileSync(new URL('./data/adhkar-lists.json', import.meta.url), 'utf8'))
 
-const dhikrCategories = catalog
-  .filter(category => category.groupSlug !== 'duas')
+const dhikrCategories = [...catalog]
   .sort((a, b) => a.groupSlug.localeCompare(b.groupSlug) || a.sortOrder - b.sortOrder)
 
 const unverifiedSource = 'قائمة الأذكار المضافة · بلا إسناد موثق'
@@ -116,18 +115,10 @@ async function main() {
     await client.query(
       `DELETE FROM favorites
         WHERE item_type = 'adhkar'
-          AND item_key IN (
-            SELECT items.id FROM adhkar_items items
-            JOIN adhkar_categories categories ON categories.slug = items.category_slug
-            WHERE categories.group_slug <> 'duas'
-          )`,
+          AND item_key IN (SELECT id FROM adhkar_items)`,
     )
-    await client.query(
-      `DELETE FROM adhkar_items items
-        USING adhkar_categories categories
-        WHERE categories.slug = items.category_slug AND categories.group_slug <> 'duas'`,
-    )
-    await client.query("DELETE FROM adhkar_categories WHERE group_slug <> 'duas'")
+    await client.query('DELETE FROM adhkar_items')
+    await client.query('DELETE FROM adhkar_categories')
 
     for (const { category, entries } of prepared) {
       await client.query(
