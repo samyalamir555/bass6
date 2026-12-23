@@ -4,14 +4,12 @@ import { Pool } from 'pg'
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL })
 const dryRun = process.argv.includes('--dry-run')
+const catalog = JSON.parse(readFileSync(new URL('../lib/adhkar/categories.json', import.meta.url), 'utf8'))
 const lists = JSON.parse(readFileSync(new URL('./data/adhkar-lists.json', import.meta.url), 'utf8'))
 
-const targets = [
-  { key: 'morning', slug: 'morning', label: 'أذكار الصباح' },
-  { key: 'evening', slug: 'evening', label: 'أذكار المساء' },
-  { key: 'wake-up', slug: 'wake-up', label: 'أذكار الاستيقاظ من النوم' },
-  { key: 'sleep', slug: 'sleep', label: 'أذكار النوم' },
-]
+const dhikrCategories = catalog
+  .filter(category => category.groupSlug !== 'duas')
+  .sort((a, b) => a.groupSlug.localeCompare(b.groupSlug) || a.sortOrder - b.sortOrder)
 
 const unverifiedSource = 'قائمة الأذكار المضافة · بلا إسناد موثق'
 
@@ -32,6 +30,15 @@ function dedupeKey(normalized) {
   return normalized.replace(/\s+/g, '')
 }
 
+function cleanText(value) {
+  return value.trim().replace(/\s*\.\s*$/, '')
+}
+
+function titleFromText(text) {
+  const trimmed = cleanText(text)
+  return trimmed.length <= 70 ? trimmed : `${trimmed.slice(0, 67).trimEnd()}…`
+}
+
 async function quranText(entry) {
   const { surah, from, to } = entry.quran
   const result = await pool.query(
@@ -44,59 +51,119 @@ async function quranText(entry) {
   return result.rows.map(row => row.text_uthmani).join(' ')
 }
 
+async function buildEntries(category, list) {
+  const entries = []
+  let skipped = 0
+  for (const rawEntry of list) {
+    const entry = typeof rawEntry === 'string' ? { text: rawEntry } : rawEntry
+    const arabicText = entry.quran ? await quranText(entry) : cleanText(entry.text)
+    const plainText = normalizeArabic(arabicText)
+    const key = dedupeKey(plainText)
+    if (!key) {
+      skipped++
+      continue
+    }
+    const previous = entries[entries.length - 1]
+    if (previous && previous.key === key) {
+      previous.repeatCount = (previous.repeatCount ?? 1) + 1
+      continue
+    }
+    if (entries.some(item => item.key === key)) {
+      skipped++
+      continue
+    }
+    entries.push({
+      arabicText,
+      plainText,
+      key,
+      title: entry.title ?? titleFromText(arabicText),
+      source: entry.source ?? unverifiedSource,
+      sourceUrl: entry.sourceUrl ?? null,
+      hadithGrade: entry.hadithGrade ?? null,
+      repeatCount: entry.repeatCount ?? null,
+    })
+  }
+  return { category, entries, skipped }
+}
+
 async function main() {
   if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required.')
 
-  const summary = []
-  for (const target of targets) {
-    const category = await pool.query('SELECT slug FROM adhkar_categories WHERE slug = $1', [target.slug])
-    if (!category.rowCount) throw new Error(`Category not found: ${target.slug}`)
-    const list = lists[target.key] ?? []
-    const existing = await pool.query('SELECT plain_text FROM adhkar_items WHERE category_slug = $1', [target.slug])
-    const seen = new Set(existing.rows.map(row => dedupeKey(row.plain_text)))
-    const offset = existing.rowCount
-    let inserted = 0
-    let skipped = 0
+  const prepared = []
+  for (const category of dhikrCategories) {
+    const list = lists[category.slug]
+    if (!Array.isArray(list) || list.length === 0) {
+      throw new Error(`Missing adhkar list for category: ${category.slug}`)
+    }
+    prepared.push(await buildEntries(category, list))
+  }
 
-    for (const [index, rawEntry] of list.entries()) {
-      const entry = typeof rawEntry === 'string' ? { text: rawEntry } : rawEntry
-      const number = entry.n ?? index + 1
-      const arabicText = entry.quran ? await quranText(entry) : entry.text
-      const plainText = normalizeArabic(arabicText)
-      const key = dedupeKey(plainText)
-      if (!key || seen.has(key)) {
-        skipped++
-        continue
-      }
-      seen.add(key)
-      const title = entry.title ?? `${target.label} · ${number}`
-      const source = entry.source ?? unverifiedSource
-      const hash = createHash('sha256').update(key).digest('hex')
-      if (!dryRun) {
-        await pool.query(
+  const summary = prepared.map(({ category, entries, skipped }) => ({
+    category: category.slug,
+    sourceItems: lists[category.slug].length,
+    inserted: entries.length,
+    skipped,
+  }))
+
+  if (dryRun) {
+    console.log(JSON.stringify({ dryRun, summary }, null, 2))
+    return
+  }
+
+  const client = await pool.connect()
+  try {
+    await client.query('BEGIN')
+    await client.query(
+      `DELETE FROM favorites
+        WHERE item_type = 'adhkar'
+          AND item_key IN (
+            SELECT items.id FROM adhkar_items items
+            JOIN adhkar_categories categories ON categories.slug = items.category_slug
+            WHERE categories.group_slug <> 'duas'
+          )`,
+    )
+    await client.query(
+      `DELETE FROM adhkar_items items
+        USING adhkar_categories categories
+        WHERE categories.slug = items.category_slug AND categories.group_slug <> 'duas'`,
+    )
+    await client.query("DELETE FROM adhkar_categories WHERE group_slug <> 'duas'")
+
+    for (const { category, entries } of prepared) {
+      await client.query(
+        `INSERT INTO public.adhkar_categories (slug, label, group_slug, group_label, sort_order, is_active, updated_at)
+         VALUES ($1, $2, $3, $4, $5, true, now())`,
+        [category.slug, category.label, category.groupSlug, category.groupLabel, category.sortOrder],
+      )
+      for (const [index, entry] of entries.entries()) {
+        const hash = createHash('sha256').update(entry.key).digest('hex')
+        await client.query(
           `INSERT INTO public.adhkar_items
             (id, content_key, category_slug, item_type, title, arabic_text, plain_text, repeat_count, source, source_url, hadith_grade, explanation, virtue, audio_url, status, sort_order, created_at, updated_at)
            VALUES ($1, $2, $3, 'dhikr', $4, $5, $6, $7, $8, $9, $10, NULL, NULL, NULL, 'published', $11, now(), now())
            ON CONFLICT (content_key) DO NOTHING`,
           [
             randomUUID(),
-            `list:${target.slug}:${hash}`,
-            target.slug,
-            title.slice(0, 160),
-            arabicText.slice(0, 20000),
-            plainText.slice(0, 20000),
-            entry.repeatCount ?? null,
-            source.slice(0, 240),
-            entry.sourceUrl ?? null,
-            entry.hadithGrade ?? null,
-            100 + number,
+            `list:${category.slug}:${hash}`,
+            category.slug,
+            entry.title.slice(0, 160),
+            entry.arabicText.slice(0, 20000),
+            entry.plainText.slice(0, 20000),
+            entry.repeatCount,
+            entry.source.slice(0, 240),
+            entry.sourceUrl,
+            entry.hadithGrade,
+            category.sortOrder * 1000 + index + 1,
           ],
         )
       }
-      inserted++
     }
-
-    summary.push({ category: target.slug, list: list.length, existing: offset, inserted, skipped })
+    await client.query('COMMIT')
+  } catch (error) {
+    await client.query('ROLLBACK')
+    throw error
+  } finally {
+    client.release()
   }
 
   console.log(JSON.stringify({ dryRun, summary }, null, 2))
