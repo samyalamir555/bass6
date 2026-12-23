@@ -146,8 +146,8 @@ export default function IslamicHome({ initialTheme, initialLanguage, initialCoun
       .filter(item => normalizeSearch(`${item.title} ${item.author}`).includes(normalizedSearch))
       .map(item => ({ label: item.title, detail: item.author, href: '#library' }))
     const dhikrResults = (adhkarPreview?.items ?? [])
-      .filter(item => normalizeSearch(`${item.title} ${item.arabicText} ${item.source}`).includes(normalizedSearch))
-      .map(item => ({ label: item.title, detail: item.source, href: `#adhkar` }))
+      .filter(item => normalizeSearch(`${item.title} ${item.arabicText}`).includes(normalizedSearch))
+      .map(item => ({ label: item.title, detail: 'ذكر مأثور', href: `#adhkar` }))
     const surahResults = (live?.surahs ?? [])
       .filter(item => normalizeSearch(`${item.name} ${item.englishName}`).includes(normalizedSearch))
       .map(item => ({ label: surahLabel(item.name), detail: `${item.numberOfAyahs} آية`, href: '#quran' }))
@@ -336,7 +336,7 @@ export default function IslamicHome({ initialTheme, initialLanguage, initialCoun
       </section>
 
       <section className="section adhkar-section" id="adhkar" aria-labelledby="home-adhkar-title">
-        <SectionTitle icon="adhkar" title="الأذكار" subtitle="تصفّح الأذكار اليومية ومواقف الحياة مع مصادرها" id="home-adhkar-title" />
+        <SectionTitle icon="adhkar" title="الأذكار" subtitle="تصفّح الأذكار اليومية ومواقف الحياة" id="home-adhkar-title" />
         <AdhkarExperience isAdmin={isAdmin} embedded initialGroup="all" />
       </section>
 

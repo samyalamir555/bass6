@@ -36,7 +36,7 @@ export default function AdhkarItemCard({
   }
 
   const shareItem = async () => {
-    const shareData = { title: item.title, text: `${item.arabicText}\n\n${item.source}`, url: window.location.href }
+    const shareData = { title: item.title, text: item.arabicText, url: window.location.href }
     try {
       if (navigator.share) await navigator.share(shareData)
       else {
@@ -71,13 +71,13 @@ export default function AdhkarItemCard({
         {expanded ? 'عرض أقل' : 'عرض النص كاملًا'}
       </button>}
 
-      <div className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
-        <span className="font-semibold text-foreground">المصدر:</span>
-        <span>{item.source}</span>
-        {item.hadithGrade && <span className="rounded-full bg-muted px-3 py-1">درجة الحديث: {item.hadithGrade}</span>}
-        {item.repeatCount !== null && <span className="rounded-full bg-muted px-3 py-1">التكرار الثابت: {item.repeatCount} {item.repeatCount === 1 ? 'مرة' : 'مرات'}</span>}
-        {item.sourceUrl && <a className="inline-flex items-center gap-1 font-semibold text-primary underline-offset-4 hover:underline" href={item.sourceUrl} target="_blank" rel="noopener noreferrer">المرجع <ExternalLink aria-hidden="true" size={14} /></a>}
-      </div>
+      {(item.hadithGrade || item.repeatCount !== null || item.sourceUrl) && (
+        <div className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
+          {item.hadithGrade && <span className="rounded-full bg-muted px-3 py-1">درجة الحديث: {item.hadithGrade}</span>}
+          {item.repeatCount !== null && <span className="rounded-full bg-muted px-3 py-1">التكرار الثابت: {item.repeatCount} {item.repeatCount === 1 ? 'مرة' : 'مرات'}</span>}
+          {item.sourceUrl && <a className="inline-flex items-center gap-1 font-semibold text-primary underline-offset-4 hover:underline" href={item.sourceUrl} target="_blank" rel="noopener noreferrer">المرجع <ExternalLink aria-hidden="true" size={14} /></a>}
+        </div>
+      )}
 
       {(item.explanation || item.virtue) && (
         <div className="grid gap-2 border-t border-border pt-3 sm:grid-cols-2">

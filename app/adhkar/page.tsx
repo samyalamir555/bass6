@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
   title: 'الأذكار المأثورة | بصيرة',
-  description: 'تصفّح الأذكار بمصادرها، وابحث فيها واحفظ ما تحتاجه في مفضلتك.',
+  description: 'تصفّح الأذكار حسب التصنيف، واحفظ ما تحتاجه في مفضلتك.',
   alternates: { canonical: '/adhkar' },
 }
 

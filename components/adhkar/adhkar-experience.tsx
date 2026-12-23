@@ -141,7 +141,7 @@ export default function AdhkarExperience({ isAdmin, embedded = false, initialGro
             <Link href="/" className="inline-flex w-fit items-center gap-2 text-sm font-semibold text-muted-foreground hover:text-primary"><ArrowRight aria-hidden="true" size={17} /> العودة إلى بصيرة</Link>
             <p className="text-sm font-bold tracking-wide text-primary">مكتبة بصيرة · القرآن والسنة</p>
             <h1 className="text-balance text-4xl font-bold leading-tight tracking-tight md:text-5xl">الأذكار</h1>
-            <p className="max-w-2xl text-pretty leading-relaxed text-muted-foreground">تصفّح الأذكار حسب التصنيف، وارجع إلى مصادرها. لا نعرض درجة حديث أو فضلًا إلا إذا أُضيف له توثيق.</p>
+            <p className="max-w-2xl text-pretty leading-relaxed text-muted-foreground">تصفّح الأذكار حسب التصنيف، واحفظ ما تحتاجه في مفضلتك. لا نعرض درجة حديث أو فضلًا إلا إذا أُضيف له توثيق.</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Link href="/" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border px-4 text-sm font-semibold hover:bg-muted"><BookHeart aria-hidden="true" size={17} /> الصفحة الرئيسية</Link>
@@ -200,7 +200,7 @@ export default function AdhkarExperience({ isAdmin, embedded = false, initialGro
 
         <footer className="flex flex-wrap items-start gap-3 border-t border-border pt-5 text-sm leading-relaxed text-muted-foreground">
           <ShieldCheck aria-hidden="true" size={18} className="mt-0.5 shrink-0 text-primary" />
-          <p className="max-w-4xl">المصدر ودرجة الحديث والفضل تظهر بحسب البيانات المتاحة لكل نص. الخانات غير المتوفرة لا تعني حكمًا على الحديث؛ تُترك بلا نسبة حتى تراجعها الإدارة.</p>
+          <p className="max-w-4xl">درجة الحديث والفضل يظهران بحسب البيانات المتاحة لكل نص. الخانات غير المتوفرة لا تعني حكمًا على الحديث؛ تُترك بلا نسبة حتى تراجعها الإدارة.</p>
         </footer>
       </div>
       {notice && <div className="fixed bottom-5 left-1/2 z-40 -translate-x-1/2 rounded-full border border-border bg-card px-5 py-3 text-sm font-semibold shadow-lg" role="status">{notice}</div>}
