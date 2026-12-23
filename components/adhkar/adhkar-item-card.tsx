@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { Bookmark, Check, Copy, ExternalLink, Share2 } from 'lucide-react'
 import type { AdhkarItem } from '@/lib/adhkar/types'
-import { stripAdhkarDiacritics } from '@/lib/adhkar/search'
+import { normalizeAdhkarSearch, stripAdhkarDiacritics } from '@/lib/adhkar/search'
 
 export default function AdhkarItemCard({
   item,
@@ -25,6 +25,9 @@ export default function AdhkarItemCard({
   const [expanded, setExpanded] = useState(false)
   const text = showDiacritics ? item.arabicText : stripAdhkarDiacritics(item.arabicText)
   const canCollapse = text.length > 260
+  const normalizedTitle = normalizeAdhkarSearch(item.title)
+  const normalizedText = normalizeAdhkarSearch(item.arabicText)
+  const showTitle = normalizedTitle !== '' && !normalizedText.startsWith(normalizedTitle)
 
   const copyText = async () => {
     try {
@@ -60,7 +63,7 @@ export default function AdhkarItemCard({
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-2">
           <span className="w-fit rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">{categoryLabel}</span>
-          <h2 className="text-base font-bold leading-relaxed text-foreground">{item.title}</h2>
+          {showTitle && <h2 className="text-base font-bold leading-relaxed text-foreground">{item.title}</h2>}
         </div>
       </header>
 
