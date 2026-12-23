@@ -153,21 +153,34 @@ export default function AdhkarExperience({ isAdmin, embedded = false, initialGro
           {!embedded && <div className="flex flex-wrap gap-2" role="group" aria-label="مجموعات المحتوى">
             {groupOptions.map(option => <button key={option.value} type="button" aria-pressed={group === option.value} className={`min-h-10 rounded-full border px-4 text-sm font-semibold transition ${group === option.value ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-muted-foreground hover:text-foreground'}`} onClick={() => changeGroup(option.value)}>{option.label}</button>)}
           </div>}
-          <div className="flex flex-wrap items-end gap-3">
-            <label className="flex flex-col gap-1 text-sm font-semibold text-muted-foreground">
-              التصنيف
-              <select className="min-h-11 min-w-60 rounded-xl border border-border bg-card px-3 text-foreground" value={categorySlug} onChange={event => setCategorySlug(event.target.value)}>
-                <option value="">كل تصنيفات هذه المجموعة</option>
-                {visibleCategories.map(category => <option key={category.slug} value={category.slug}>{category.label} · {category.itemCount ?? 0}</option>)}
-              </select>
-            </label>
+          {group !== 'favorites' && <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-bold">أقسام الأذكار <span className="font-normal text-muted-foreground">· {visibleCategories.length} قسمًا</span></h2>
+              {categorySlug && <button type="button" onClick={() => setCategorySlug('')} className="min-h-9 rounded-full border border-border px-3 text-sm font-semibold text-primary hover:bg-muted">عرض كل الأقسام</button>}
+            </div>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {visibleCategories.map(category => {
+                const active = categorySlug === category.slug
+                return (
+                  <button key={category.slug} type="button" aria-pressed={active} onClick={() => setCategorySlug(current => current === category.slug ? '' : category.slug)} className={`flex min-h-16 items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-right transition ${active ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card hover:border-primary/50 hover:bg-muted'}`}>
+                    <span className="flex flex-col gap-0.5">
+                      <span className="text-pretty text-sm font-semibold leading-snug">{category.label}</span>
+                      <span className={`text-xs ${active ? 'text-primary-foreground/80' : 'text-muted-foreground'}`}>{category.itemCount ?? 0} ذكرًا</span>
+                    </span>
+                    <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border ${active ? 'border-primary-foreground/40' : 'border-border text-primary'}`} aria-hidden="true"><BookHeart size={16} /></span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>}
+          <div className="flex flex-wrap items-center gap-3">
             <label className="flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-sm font-semibold">
               <input type="checkbox" checked={showDiacritics} onChange={event => setShowDiacritics(event.target.checked)} /> إظهار التشكيل
             </label>
             <button type="button" aria-expanded={showDisplaySettings} aria-controls="adhkar-display-settings" onClick={() => setShowDisplaySettings(open => !open)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border bg-card px-3 text-sm font-semibold hover:bg-muted">
               <Settings aria-hidden="true" size={17} /> إعدادات العرض
             </button>
-            <span className="pb-2 text-sm text-muted-foreground" aria-live="polite">{data ? `${data.total} نتيجة` : ''}</span>
+            <span className="text-sm text-muted-foreground" aria-live="polite">{data ? `${data.total} نتيجة` : ''}</span>
           </div>
           {showDisplaySettings && <div id="adhkar-display-settings" className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card p-3" role="group" aria-label="حجم نص الذكر">
             <span className="text-sm font-semibold">حجم الخط</span>

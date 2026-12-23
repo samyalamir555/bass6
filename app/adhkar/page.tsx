@@ -12,5 +12,5 @@ export const metadata: Metadata = {
 
 export default async function AdhkarPage() {
   const isAdmin = await getPublicQuranAdminStatus()
-  return <AdhkarExperience isAdmin={isAdmin} />
+  return <AdhkarExperience isAdmin={isAdmin} initialGroup="all" />
 }
